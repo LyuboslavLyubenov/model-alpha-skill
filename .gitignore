@@ -1,0 +1,10 @@
+# node_modules — installed by bootstrap.sh on first run
+node_modules/
+__pycache__/
+*.pyc
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
