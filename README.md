@@ -42,14 +42,14 @@ That's the whole user-facing flow. The CLI:
 ## How it works (60-second version)
 
 ```
-your machine                  Modal (where the model runs)
-─────────────                 ──────────────────────────────
+your machine                  Portal                          Inference backend
+─────────────                  ──────                          ────────────────
                              
 model_alpha_cli   ────②────► Portal (FastAPI)
                                   │  ③ rate-limit (per-IP)
-                                  │     auth (X-Internal-Token)
+                                  │     auth (shared-secret header)
                                   ▼
-                              vLLM (L40S GPU)
+                              Inference backend
                                   │  ④ fine-tuned LLM
                                   ▼
 your machine ◄──── ⑤ verdict ── audit response
@@ -58,8 +58,8 @@ your machine ◄──── ⑤ verdict ── audit response
 1. CLI shells out to `get_function_graph.js` to parse the contract
 2. CLI POSTs each function (in SFT format) to `https://lyuboss--model-alpha-portal-serve.modal.run/v1/audit-anon`
 3. Portal checks rate limit (3/min/IP, 10k tokens/day/IP — no auth)
-4. Portal forwards to vLLM with `X-Internal-Token` header (defense-in-depth)
-5. vLLM returns the model's analysis
+4. Portal forwards to the inference backend with `X-Internal-Token` header (defense-in-depth)
+5. Inference backend returns the model's analysis
 
 **No registration, no API key, no payment. Free for everyone.**
 

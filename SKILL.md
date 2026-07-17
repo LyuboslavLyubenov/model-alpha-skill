@@ -84,61 +84,37 @@ That's the whole user-facing flow. Everything below is detail.
 
 ---
 
-## Live deployment state (verified 2026-07-16)
+## Live endpoints
 
-> **Always re-verify before quoting endpoints** — Modal apps can be redeployed, deleted, or replaced. The numbers below are a snapshot, not a contract. See **Deployment State Verification** for the probe script.
+> **Always re-verify before quoting endpoints** — they can be redeployed, deleted, or replaced. Run `scripts/probe_deployment.sh` for current state.
 
-| App ID | Created | State | Modal URL |
-|---|---|---|---|
-| `ap-h8S5oL8q6546mmzF4mmXLj` | 2026-07-07 | deployed | `https://lyuboss--model-alpha-api-{label}.modal.run` (legacy) |
-| `ap-1uhT4FhIHmLkuEROuVOWF5` | 2026-07-14 | **deployed, serving** | `https://lyuboss--model-alpha-portal-serve.modal.run` |
-| `ap-lMhBf9RUlGlfGfAskWNNMe` | 2026-07-16 | **deployed, GPU-warm** | `https://lyuboss--model-alpha-vllm-serve.modal.run` |
+**Public URLs end-users should know about:**
 
-**Live and serving (verified 2026-07-16, real audit completed):**
-- `https://lyuboss--model-alpha-portal-serve.modal.run` — hardened FastAPI portal (auth + admin + proxy + usage). 1 task running. **This is the only URL end-users need.**
-- `https://lyuboss--model-alpha-vllm-serve.modal.run` — fresh vLLM server (X-Internal-Token auth, no legacy auth handshake). 1 task running.
-- `https://lyuboss--model-alpha-api-model-alpha-auth.modal.run` — legacy auth (separate Modal app, from `model_alpha_api.py`)
-- `https://lyuboss--model-alpha-api-model-alpha-inference.modal.run` — legacy vLLM inference (still deployed)
+- `https://lyuboss--model-alpha-portal-serve.modal.run` — the portal (auth + admin + audit + usage). **This is the only URL end-users need.**
 
-**x402 Modal app status:**
-- `ap-lPRy7Xpwa7bA73i9D9Mu8r` — `model-alpha-x402` — **stopped 2026-07-14** (state=`stopped`, not deleted; can be revived by re-deploying)
+The portal internally talks to the inference backend over a shared-secret header that end users never see. Direct access to the inference URL is rejected.
 
-**Dead URLs (do NOT use):**
-- `https://lyuboss--model-alpha-inference.modal.run` — gone (or aliases to legacy)
-- `https://lyuboss--model-alpha-vllm-serve.modal.run` — **REVIVED 2026-07-16** as the new auth-token-protected vLLM
-- `https://lyuboss--model-alpha-portal.modal.run` — gone (different from current)
-- `https://lyuboss--model-alpha-sglang-serve.modal.run` — gone
-- `https://lyuboss--model-alpha-llamacpp-serve.modal.run` — gone
-- `https://lyuboss--model-alpha-x402.modal.run` — **stopped** (was retired 2026-07-14)
-- `https://lyuboss--model-alpha-auth.modal.run` — **superseded** by the new portal
-
-**There is no `radionmodel.com`.** It does not appear in any file, config, deployment, or session history. If the user mentions it, do not chase DNS / whois / domain speculation — confirm it doesn't exist, point to the Modal URLs, and move on.
+**There is no `radionmodel.com`.** It does not appear in any file, config, deployment, or session history. If the user mentions it, do not chase DNS / whois / domain speculation — confirm it doesn't exist and point to the Modal URLs above.
 
 ---
 
-## Architecture (current, post-migration)
+## Architecture
 
 ```
-User ──► Portal (FastAPI, hardened, Modal) ──► vLLM (separate Modal app)
-              │                                       ▲
-              │                                       │
-              │   auth (JWT)                          │
-              ├─► admin (invite, users, limits)       │
-              ├─► keys (api_keys table)               │
-              ├─► usage (logs + stats)                │
-              └─► /v1/chat/completions ──proxy─────────┘
+User ──► Portal (FastAPI) ──► Inference backend
+              │                       ▲
+              │                       │
+              │   auth (JWT)          │
+              ├─► admin               │
+              ├─► keys                │
+              ├─► usage               │
+              └─► /v1/chat/completions ──proxy─┘
                  (X-Internal-Token shared secret)
 ```
 
-**Three Modal apps:**
-1. `model-alpha-portal` (`ap-1uhT4FhIHmLkuEROuVOWF5`) — auth + admin + proxy + usage. **What users hit.**
-2. `model-alpha-vllm` (`ap-lMhBf9RUlGlfGfAskWNNMe`) — vLLM serving the GGUF. Accepts only `X-Internal-Token` from the portal. No public API key auth, no x402.
-3. `model-alpha-api` (`ap-h8S5oL8q6546mmzF4mmXLj`) — legacy combined auth+inference (still deployed, separate Modal app). Superseded by #1+#2 but kept for backward compat.
+The portal handles auth, rate-limiting, and the user-facing API surface. It forwards chat-completion requests to the inference backend over a shared-secret header that end users never see. The inference backend rejects any request without the shared secret, so even if its URL leaks, it can't be used directly.
 
-Source lives at `~/Desktop/web3-vuln-dataset/`:
-- `model_alpha_api.py` — legacy combined auth+inference (still deployed, separate Modal app `model-alpha-api`)
-- `model-alpha-portal/` — FastAPI portal source (this is what `model-alpha-portal-serve.modal.run` is built from). Includes `deploy_modal.py` (portal) and `deploy_vllm.py` (vLLM)
-- `web3-vuln-dataset-secfix/` — hardened sandbox copy where audits live; this is what gets deployed
+For the historical deployment evolution (legacy auth/inference, x402 paid-tier retirement, migration to free-only), see internal notes — not needed for using the skill.
 
 ---
 
@@ -295,7 +271,7 @@ curl -s "$MODEL_ALPHA_URL/v1/chat/completions" \
 ## Pitfalls / known issues
 
 1. **No `radionmodel.com` exists.** Do not investigate or speculate. If mentioned, confirm absence and redirect to Modal URLs.
-2. **vLLM container cold-start takes ~30-60s** if scaled to zero. The portal works immediately, but the first audit call after idle may take a minute for the GGUF to load onto GPU.
+2. **vLLM container cold-start takes ~30-60s** if scaled to zero. The portal works immediately, but the first audit call after idle may take a minute for the Inference container to load onto GPU.
 3. **vLLM auth is `X-Internal-Token` only.** The portal proxy adds this header; end users never see the token. Direct vLLM calls from outside the portal get 401.
 4. **Old-style API key transport (Bearer) works; query-string transport is gone.** Old skill recipes with `?api_key=…` no longer work — must use `Authorization: Bearer ma-…` header.
 5. **In-process rate limiter.** `RateLimiter._concurrent` is a per-container dict. With Modal's multi-worker concurrency, a user gets N× documented limits. Acceptable for free-tier demo; would need Modal Dict / Redis for production hardening.
@@ -310,7 +286,7 @@ curl -s "$MODEL_ALPHA_URL/v1/chat/completions" \
 3. **The portal-vLLM hop uses `X-Internal-Token` (shared secret in Modal secret).** The vLLM endpoint rejects any request without this header — by design, so anyone who guesses the vLLM URL directly still gets 401. Do not skip this header, and never put `INTERNAL_TOKEN` in any URL or log.
 4. **Lyubo's workspace apps live under the `lyuboss--*` Modal URL prefix.** All current apps share this. New Modal apps in the same workspace get the same prefix automatically; you don't choose it.
 5. **Per-IP rate limit on `/v1/audit-anon` keyed by SHA-256(IP).** The IP hash is the only thing stored in the rate-limiter bucket AND in `usage_logs.user_id` (as `anon:<16hex>` prefix). Don't log raw IPs anywhere — they're already PII; double-anonymization is fine.
-6. **vLLM container cold-start time is dominated by GGUF load.** On `L40S` it's 30–60s. If a smoke test fails with 504, just sleep 60 and retry — don't change application code.
+6. **vLLM container cold-start time is dominated by Inference container load.** On `a GPU` it's 30–60s. If a smoke test fails with 504, just sleep 60 and retry — don't change application code.
 
 ## Pitfalls — test suite (verified 2026-07-16)
 
@@ -356,48 +332,20 @@ See `references/sft-format.md` for full details.
 
 ## Deployment State Verification
 
-When the user asks "is X up?" / "what's deployed?" / "is model alpha working?", run this three-step probe:
+When the user asks "is X up?" / "what's deployed?" / "is model alpha working?", run the bundled probe:
 
-### Step 1 — list apps
-```bash
-cd ~/Desktop/web3-vuln-dataset && modal app list
-```
-Output is a table of App IDs, state, and task count. `deployed` + `0 tasks` means scaled to zero but live. `deployed` + `>0 tasks` means actively serving. Missing apps = gone.
-
-### Step 2 — probe documented URLs (use the bundled script)
 ```bash
 bash scripts/probe_deployment.sh
 ```
 
-Or by hand:
-```bash
-URLS=(
-  "portal health|https://lyuboss--model-alpha-portal-serve.modal.run/health"
-  "portal root|https://lyuboss--model-alpha-portal-serve.modal.run/"
-  "portal v1/models|https://lyuboss--model-alpha-portal-serve.modal.run/v1/models"
-  "vllm health|https://lyuboss--model-alpha-vllm-serve.modal.run/health"
-  "auth legacy|https://lyuboss--model-alpha-api-model-alpha-auth.modal.run/health"
-  "inference legacy|https://lyuboss--model-alpha-api-model-alpha-inference.modal.run/v1/models"
-)
-for entry in "${URLS[@]}"; do
-  IFS='|' read -r label url <<< "$entry"
-  printf "%-22s" "$label"
-  curl -s -o /tmp/resp.txt -w "HTTP %{http_code} | %{size_download}B | %{time_total}s\n" --max-time 10 "$url"
-  head -c 150 /tmp/resp.txt; echo
-done
-```
+The script hits every public endpoint and prints status + body excerpt + latency. Interpret:
 
-Interpret:
 - `200` + `{"status":"healthy"}` → live
-- `404` + `modal-http: invalid function call` → dead, app removed
-- `000` / 10s timeout → app scaled to zero or cold; retry
-- `503 Service Unavailable` → cold-start
+- `404` + `modal-http: invalid function call` → endpoint removed
+- `000` / 10s timeout → endpoint scaled to zero or cold; wait 30-60s and retry
+- `503 Service Unavailable` → cold-start in progress
 
-### Step 3 — cross-reference with source
-URL names live in `model-alpha-portal/deploy_modal.py`, `model-alpha-portal/deploy_vllm.py`, `model_alpha_api.py`, and Modal secret `model-alpha-portal-secrets` (which contains `VLLM_ENDPOINT`).
-
-### Step 4 — summarize
-**Always lead with a 3–6 line tight summary** (per the style preference above), then offer to expand.
+After probing, **always lead with a 3–6 line tight summary** of the state, then offer to expand (per the style preference above).
 
 ---
 
