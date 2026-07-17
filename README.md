@@ -86,20 +86,79 @@ Want higher limits? Register at the same portal — get a `ma-...` API key with 
 sudo apt install nodejs npm
 ```
 
-## Use as a Claude/Hermes skill
+## Use as an AI agent skill (Hermes, Claude, Codex)
 
-This repo is also a self-contained skill. Copy the `model-alpha-api/` folder to `~/.hermes/skills/model-alpha/` and any Hermes/Claude agent will load it automatically. The agent gets:
+This repo is a self-contained skill. Three steps:
+
+### 1. Clone
+
+```bash
+git clone https://github.com/LyuboslavLyubenov/model-alpha-skill.git
+```
+
+### 2. Pick the install path for your agent
+
+**Hermes** (`~/.hermes/skills/`):
+```bash
+mkdir -p ~/.hermes/skills/model-alpha
+cp -r model-alpha-skill/* ~/.hermes/skills/model-alpha/model-alpha-api/
+# Restart Hermes — it auto-discovers skills in ~/.hermes/skills/*/
+```
+
+**Claude** (`~/.claude/skills/`):
+```bash
+mkdir -p ~/.claude/skills/model-alpha
+cp -r model-alpha-skill/* ~/.claude/skills/model-alpha/
+# Restart Claude Code — it discovers skills in ~/.claude/skills/*/
+```
+
+**Codex** (`~/.codex/skills/`):
+```bash
+mkdir -p ~/.codex/skills/model-alpha
+cp -r model-alpha-skill/* ~/.codex/skills/model-alpha/
+# Restart Codex — it discovers skills in ~/.codex/skills/*/
+```
+
+You can install into multiple agents at once if you want it everywhere:
+```bash
+for AGENT_DIR in ~/.hermes/skills ~/.claude/skills ~/.codex/skills; do
+  mkdir -p "$AGENT_DIR/model-alpha"
+  cp -r model-alpha-skill/* "$AGENT_DIR/model-alpha/"
+done
+```
+
+### 3. Install dependencies (one-time)
+
+```bash
+cd ~/.hermes/skills/model-alpha/model-alpha-api/solidity-graph   # or your agent's path
+npm install
+```
+
+The agent then loads the skill automatically. It gets:
 
 - `SKILL.md` — operating manual
 - `scripts/model_alpha_cli.py` — runnable CLI
-- `scripts/bootstrap.sh` — installer
+- `scripts/bootstrap.sh` — installer for the CLI binary
 - `solidity-graph/get_function_graph.js` — bundled JS tool
 
 The skill teaches the agent how to:
 - Check if the deployment is alive (`scripts/probe_deployment.sh`)
 - Register a user / mint API keys
-- Audit a contract anonymously
+- Audit a contract anonymously (no auth)
 - Audit a contract with an API key
+
+## Use as a CLI (no AI agent)
+
+You can also just use the CLI directly, without any agent:
+
+```bash
+git clone https://github.com/LyuboslavLyubenov/model-alpha-skill.git
+cd model-alpha-skill
+bash scripts/bootstrap.sh
+
+# Now `model_alpha_cli` is on your PATH
+model_alpha_cli audit-functions --contract ./Contract.sol
+```
 
 ## API reference
 
