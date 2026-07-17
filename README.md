@@ -4,7 +4,7 @@ A free, self-contained skill for calling [Model Alpha](https://github.com/Lyubos
 
 ## What this is
 
-Model Alpha is a fine-tuned Qwen3-8B model that finds vulnerabilities in Solidity contracts. It's served as a public, **no-registration API** — anyone can POST a function and get back a vulnerability analysis.
+Model Alpha is a fine-tuned LLM that finds vulnerabilities in Solidity contracts. It's served as a public, **no-registration API** — anyone can POST a function and get back a vulnerability analysis.
 
 This repo is the **client-side skill** — it bundles everything you need to call the API:
 
@@ -50,7 +50,7 @@ model_alpha_cli   ────②────► Portal (FastAPI)
                                   │     auth (X-Internal-Token)
                                   ▼
                               vLLM (L40S GPU)
-                                  │  ④ fine-tuned Qwen3-8B
+                                  │  ④ fine-tuned LLM
                                   ▼
 your machine ◄──── ⑤ verdict ── audit response
 ```

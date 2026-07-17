@@ -1,6 +1,6 @@
 ---
 name: model-alpha-api
-description: Operate the Model Alpha Solidity vulnerability-detection API (free-only since 2026-07-13, x402 paid tier retired) — registration, audit calls, quota, admin actions, and deployment-state verification. Use whenever working with Model Alpha endpoints, Modal-hosted inference for fine-tuned Qwen3.5-8B, or when the user mentions radionmodel / model-alpha / ma-... keys.
+description: Operate the Model Alpha Solidity vulnerability-detection API (free-only since 2026-07-13, x402 paid tier retired) — registration, audit calls, quota, admin actions, and deployment-state verification. Use whenever working with Model Alpha endpoints, Modal-hosted inference, or when the user mentions radionmodel / model-alpha / ma-... keys.
 category: model-alpha
 version: 4.2.0
 author: Hermes Agent
@@ -9,7 +9,7 @@ tags: [model-alpha, modal, inference, solidity, vulnerability, audit, api, cli]
 
 # Model Alpha API
 
-Solidity vulnerability-detection API serving a fine-tuned Qwen3.5-8B (`cleaned_v12_q4km.gguf`). Hosted on Modal under the `lyuboss` workspace, OpenAI-compatible chat shape, invite-gated, **free-only as of 2026-07-13** (x402 paid tier removed).
+Solidity vulnerability-detection API serving a fine-tuned LLM. Hosted on Modal under the `lyuboss` workspace, OpenAI-compatible chat shape, invite-gated, **free-only as of 2026-07-13** (x402 paid tier removed).
 
 This skill bundles everything needed to operate the deployment, **as one piece — never split CLI and skill across sessions.** When the skill carries a CLI, the skill IS the CLI:
 
@@ -30,11 +30,11 @@ This skill bundles everything needed to operate the deployment, **as one piece �
 ## When to load this skill
 
 - User asks to register a Model Alpha agent, check quota, call the audit endpoint, or run admin ops
-- User mentions `radionmodel`, `model-alpha`, `ma-...` API keys, `cleaned_v12`, or `lyuboss modal`
+- User mentions `radionmodel`, `model-alpha`, `ma-...` API keys, or `lyuboss modal`
 - User asks "is the deployment up?" / "what's the state of model alpha?" — see **Deployment State Verification** below
 - User asks for a security review of the Model Alpha stack — see `references/security-audit-2026-07.md`
 - User asks about the "free-only" or "remove x402" migration — see **Migration notes** below
-- **Do NOT load** for fine-tuning Qwen models generally — that's covered by `fine-tuning-with-trl` / `unsloth` / `qwen-finetune-*` skills. Model Alpha is the *deployed product*, not the training pipeline.
+- **Do NOT load** for fine-tuning open-source LLMs generally — that's covered by the `fine-tuning-with-trl` / `unsloth` skills. Model Alpha is the *deployed product*, not the training pipeline.
 
 ## Style preference for this skill
 

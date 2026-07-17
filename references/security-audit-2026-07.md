@@ -124,7 +124,7 @@ Stolen JWTs valid for 24h even if password is rotated. No `jti` blacklist.
 Minor info disclosure.
 
 ### 22. No SRI / integrity check on Modal volume contents
-**`/models` volume shared across containers.** Anyone with `modal volume` write access on the same workspace can swap `cleaned_v12_q4km.gguf` for a backdoored one and serve from a fresh container boot.
+**`/models` volume shared across containers.** Anyone with `modal volume` write access on the same workspace can swap `<model_weights>.gguf` for a backdoored one and serve from a fresh container boot.
 
 ### 23. `chat_template.jinja` / `tokenizer_config.json` not validated
 **File:** `modal_deploy_vllm.py:44` passes `--trust-remote-code`. Combined with #22, an attacker who can write to the volume can ship a malicious `tokenization.py` that runs at model load.
