@@ -212,17 +212,6 @@ The model was fine-tuned on per-function data with this exact input shape:
 
 This CLI extracts each function from a contract and posts them in that exact format. The model gets exactly the input shape it was trained on, so you get the highest-fidelity outputs.
 
-## Security
-
-- Portal is HTTPS-only with HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy
-- API keys are bcrypt-hashed (12 rounds)
-- Body cap is 100 KB at the middleware layer
-- vLLM rejects anything without `X-Internal-Token` (even if you find its URL)
-- Logs are scrubbed — no API keys, no IP addresses (only sha256 prefix)
-- 153-test local suite + 14-check live smoke
-
-See `references/security-audit-2026-07.md` for the full audit.
-
 ## License
 
 MIT
